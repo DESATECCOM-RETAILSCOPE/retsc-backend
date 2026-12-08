@@ -2,7 +2,7 @@
 // Todas las tarjetas hacen lo mismo:
 //   1. resuelven filtros y empresa con utils/dashboardFilters (por pantalla)
 //   2. piden los datos al repositorio
-//   3. responden JSON { success, filtros, data }, o el CSV de la tarjeta con ?export=csv
+//   3. responden JSON { success, filtros, data }
 //
 // Uso:
 //   const handler = cardHandler({
@@ -10,14 +10,10 @@
 //     tarjeta:  'ranking-tiendas',            // o (params) => `composicion-${params.por}`
 //     params:   (req) => ({ limit: ... }),    // parámetros propios (opcional)
 //     fetch:    (filtros, params) => repo.x(filtros, params),
-//     columns:  [{ key, header }],            // columnas del CSV
 //   });
-// fetch puede devolver un array (tabla) o un objeto (KPI): el CSV de un KPI sale
-// con una sola fila.
+// fetch puede devolver un array (tabla) o un objeto (KPI).
 
-const enterpriseRepo = require('../repositories/enterpriseRepo');
 const { resolveFilters } = require('./dashboardFilters');
-const { sendCsv, wantsCsv, buildCsvFilename } = require('./csvExport');
 
 function httpError(statusCode, message) {
   const err = new Error(message);
@@ -34,35 +30,12 @@ function handleError(res, err, scope = 'dashboard') {
   });
 }
 
-async function enterpriseName(enterpriseId) {
-  if (enterpriseId == null) return null;
-  try {
-    const e = await enterpriseRepo.findById(enterpriseId);
-    return e?.Enterprise_dsc || `empresa-${enterpriseId}`;
-  } catch {
-    return `empresa-${enterpriseId}`;
-  }
-}
-
-function cardHandler({ pantalla, tarjeta, params = () => ({}), fetch, columns }) {
+function cardHandler({ pantalla, tarjeta, params = () => ({}), fetch }) {
   return async (req, res) => {
     try {
       const filtros = resolveFilters(req, pantalla);
       const extra   = params(req);
       const data    = await fetch(filtros, extra);
-
-      if (wantsCsv(req)) {
-        const nombreTarjeta = typeof tarjeta === 'function' ? tarjeta(extra) : tarjeta;
-        const filename = buildCsvFilename({
-          pantalla,
-          tarjeta: nombreTarjeta,
-          empresa: await enterpriseName(filtros.enterpriseId),
-          desde:   filtros.desde,
-          hasta:   filtros.hasta,
-        });
-        const rows = Array.isArray(data) ? data : (data ? [data] : []);
-        return await sendCsv(res, { filename, columns, rows });
-      }
 
       return res.json({ success: true, filtros: { ...filtros, ...extra }, data });
     } catch (err) {
@@ -94,4 +67,4 @@ function round1(v) {
   return Math.round(Number(v) * 10) / 10;
 }
 
-module.exports = { cardHandler, handleError, httpError, periodoAnterior, round1, enterpriseName };
+module.exports = { cardHandler, handleError, httpError, periodoAnterior, round1 };

@@ -2,7 +2,7 @@
 //   · iteración: métricas de 0 a 1 pasadas a %; estado según los mínimos del pipeline
 //   · OCR: sin empresa ni fechas (todas las empresas, todo el período); porcentajes
 //   · la pantalla solo usa categoría: DTC no necesita elegir empresa
-//   · CSV sin empresa ni fechas en el nombre
+//   · export=csv ya no existe: responde el mismo JSON
 // Sin BD: repositorio simulado vía require.cache.
 // Correr: node src/services/__tests__/dashboardModelo.regression.test.mjs
 import { test, beforeEach } from 'node:test';
@@ -57,7 +57,10 @@ test('OCR: sin empresa ni fechas, con porcentajes', async () => {
   assert.deepEqual([d.texto_leido_sin_match, d.pct_tasa_lectura, d.pct_match_sobre_texto_leido, d.pct_sin_match], [68, 69.5, 77.2, 22.8]);
 });
 
-test('CSV: nombre sin empresa ni fechas', async () => {
+test('export=csv se ignora: responde el mismo JSON que sin el parámetro', async () => {
+  const base = await call(c.iteracion);
   const r = await call(c.iteracion, { export: 'csv' });
-  assert.match(r.headers['content-disposition'], /filename="modelo_iteracion\.csv"/);
+  assert.equal(r.body.success, true);
+  assert.deepEqual(r.body.data, base.body.data);
+  assert.equal(r.headers['content-disposition'], undefined);
 });

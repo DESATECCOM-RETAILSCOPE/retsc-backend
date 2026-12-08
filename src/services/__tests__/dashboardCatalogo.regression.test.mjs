@@ -1,9 +1,8 @@
 // Dashboard web (Parte B), pantalla 3: Catálogo & Fotos.
 //   · productos y cobertura por categoría con porcentajes (null sin dividir por cero)
 //   · categoría sin nombre → "Categoría N"
-//   · fotos de góndola: entrenamiento y visitas por separado
 //   · filtros de la pantalla: empresa y categoría; ignora cadena y fechas
-//   · CSV con el nombre de la pantalla, sin fechas; cliente que pide otra empresa → 403
+//   · export=csv ya no existe: responde el mismo JSON; cliente que pide otra empresa → 403
 // Sin BD: repositorio simulado vía require.cache.
 // Correr: node src/services/__tests__/dashboardCatalogo.regression.test.mjs
 import { test, beforeEach } from 'node:test';
@@ -23,7 +22,6 @@ stub('repositories/dashboardCatalogoRepo.js', {
   ]; },
   coberturaPorCategoria: async () => [{ category_id: 2, categoria: 'DESODORANTES CORPORALES', total: 201, con_foto: 192 }],
   detalleCarga: async () => [{ process_status: 'COGNITIVELY_PROCESSED', ocr_status: 'COMPLETED', embeddings_status: 'COMPLETED', cantidad: 192 }],
-  fotosGondola: async () => [{ category_id: 2, categoria: 'DESODORANTES CORPORALES', fotos_entrenamiento: 90, entrenamiento_aprobadas: 60, fotos_visita: 43 }],
 });
 stub('repositories/enterpriseRepo.js', { findById: async () => ({ Enterprise_dsc: 'Unilever C.A.' }) });
 
@@ -48,10 +46,8 @@ test('fotos de producto: sin foto y % de cobertura', async () => {
   assert.deepEqual([d.sin_foto, d.pct_cobertura], [9, 95.5]);
 });
 
-test('detalle de carga y fotos de góndola: valores numéricos', async () => {
+test('detalle de carga: valores numéricos', async () => {
   assert.equal((await call(c.fotosProductoDetalle)).body.data[0].cantidad, 192);
-  const g = (await call(c.fotosGondola)).body.data[0];
-  assert.deepEqual([g.fotos_entrenamiento, g.entrenamiento_aprobadas, g.fotos_visita], [90, 60, 43]);
 });
 
 test('filtros de la pantalla: empresa y categoría; cadena y fechas se ignoran', async () => {
@@ -59,10 +55,12 @@ test('filtros de la pantalla: empresa y categoría; cadena y fechas se ignoran',
   assert.deepEqual([calls[0].enterpriseId, calls[0].category, calls[0].chain, calls[0].desde], [35, 2, null, null]);
 });
 
-test('CSV: nombre con pantalla, tarjeta y empresa, sin fechas', async () => {
-  const r = await call(c.fotosGondola, { export: 'csv' });
-  assert.match(r.headers['content-disposition'], /filename="catalogo_fotos-gondola_unilever\.csv"/);
-  assert.ok(r.chunks.join('').includes('DESODORANTES CORPORALES;90;60;43'));
+test('export=csv se ignora: responde el mismo JSON que sin el parámetro', async () => {
+  const base = await call(c.productos);
+  const r = await call(c.productos, { export: 'csv' });
+  assert.equal(r.body.success, true);
+  assert.deepEqual(r.body.data, base.body.data);
+  assert.equal(r.headers['content-disposition'], undefined);
 });
 
 test('cliente que pide otra empresa → 403', async () => {

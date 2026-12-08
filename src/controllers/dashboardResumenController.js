@@ -83,64 +83,26 @@ async function fetchLecturaOcr(f) {
 const cumplimientoPromedio = cardHandler({
   tarjeta: 'cumplimiento-promedio',
   fetch:   fetchCumplimientoPromedio,
-  columns: [
-    { key: 'cumplimiento_promedio',          header: 'Cumplimiento promedio (%)' },
-    { key: 'visitas',                        header: 'Visitas' },
-    { key: 'variacion_pts',                  header: 'Variación vs. período anterior (pts)' },
-    { key: 'anterior_cumplimiento_promedio', header: 'Cumplimiento período anterior (%)' },
-    { key: 'anterior_visitas',               header: 'Visitas período anterior' },
-    { key: 'anterior_desde',                 header: 'Período anterior desde' },
-    { key: 'anterior_hasta',                 header: 'Período anterior hasta' },
-  ],
 });
 
 const productos = cardHandler({
   tarjeta: 'productos',
   fetch:   fetchProductos,
-  columns: [
-    { key: 'total',       header: 'Productos registrados' },
-    { key: 'propios',     header: 'Propios' },
-    { key: 'competencia', header: 'Competencia' },
-    { key: 'pct_propios', header: 'Propios (%)' },
-  ],
 });
 
 const coberturaFotos = cardHandler({
   tarjeta: 'cobertura-fotos',
   fetch:   fetchCobertura,
-  columns: [
-    { key: 'total',         header: 'SKUs activos' },
-    { key: 'con_foto',      header: 'Con foto' },
-    { key: 'sin_foto',      header: 'Sin foto' },
-    { key: 'pct_cobertura', header: 'Cobertura (%)' },
-  ],
 });
 
 const precisionModelo = cardHandler({
   tarjeta: 'precision-modelo',
   fetch:   fetchPrecisionModelo,
-  columns: [
-    { key: 'precision_pct',     header: 'Precisión (%)' },
-    { key: 'recall_pct',        header: 'Recall (%)' },
-    { key: 'map_pct',           header: 'mAP (%)' },
-    { key: 'categorias',        header: 'Categorías incluidas' },
-    { key: 'categoria',         header: 'Categoría' },
-    { key: 'trained_at',        header: 'Entrenado' },
-    { key: 'last_publish_name', header: 'Publicado' },
-    { key: 'status',            header: 'Estado' },
-  ],
 });
 
 const lecturaOcr = cardHandler({
   tarjeta: 'lectura-ocr',
   fetch:   fetchLecturaOcr,
-  columns: [
-    { key: 'total_detecciones',           header: 'Detecciones' },
-    { key: 'con_texto_leido',             header: 'Con texto leído' },
-    { key: 'texto_leido_con_match',       header: 'Texto leído con match' },
-    { key: 'pct_tasa_lectura',            header: 'Tasa de lectura (%)' },
-    { key: 'pct_match_sobre_texto_leido', header: 'Match sobre texto leído (%)' },
-  ],
 });
 
 module.exports = {

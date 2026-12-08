@@ -20,7 +20,6 @@ router.use(requireRole(ROLES.ADMIN_DTC));
  *     security: [ { bearerAuth: [] } ]
  *     parameters:
  *       - $ref: '#/components/parameters/DashCategory'
- *       - $ref: '#/components/parameters/DashExport'
  *     responses:
  *       200: { description: "data: [{ categoria, model_version, trained_at, last_publish_name, precision_pct, recall_pct, map_pct, status, estado }]" }
  *       403: { description: El usuario no es ADMIN_DTC }
@@ -36,7 +35,6 @@ router.get('/iteracion', controller.iteracion);
  *     security: [ { bearerAuth: [] } ]
  *     parameters:
  *       - $ref: '#/components/parameters/DashCategory'
- *       - $ref: '#/components/parameters/DashExport'
  *     responses:
  *       200: { description: "data: { total_detecciones, con_texto_leido, texto_leido_con_match, texto_leido_sin_match, pct_tasa_lectura, pct_match_sobre_texto_leido, pct_sin_match }" }
  *       403: { description: El usuario no es ADMIN_DTC }

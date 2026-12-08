@@ -43,17 +43,6 @@ const iteracion = cardHandler({
     status:            r.status ?? null,
     estado:            estadoModelo(r),
   })),
-  columns: [
-    { key: 'categoria',         header: 'Categoría' },
-    { key: 'model_version',     header: 'Versión' },
-    { key: 'trained_at',        header: 'Entrenado' },
-    { key: 'last_publish_name', header: 'Publicado' },
-    { key: 'precision_pct',     header: 'Precisión (%)' },
-    { key: 'recall_pct',        header: 'Recall (%)' },
-    { key: 'map_pct',           header: 'mAP (%)' },
-    { key: 'status',            header: 'Status' },
-    { key: 'estado',            header: 'Estado' },
-  ],
 });
 
 const ocr = cardHandler({
@@ -69,15 +58,6 @@ const ocr = cardHandler({
       pct_sin_match:               pctDe(sinMatch, o.con_texto_leido),
     };
   },
-  columns: [
-    { key: 'total_detecciones',           header: 'Detecciones' },
-    { key: 'con_texto_leido',             header: 'Con texto leído' },
-    { key: 'texto_leido_con_match',       header: 'Texto leído con match' },
-    { key: 'texto_leido_sin_match',       header: 'Texto leído sin match' },
-    { key: 'pct_tasa_lectura',            header: 'Tasa de lectura (%)' },
-    { key: 'pct_match_sobre_texto_leido', header: 'Match sobre texto leído (%)' },
-    { key: 'pct_sin_match',               header: 'Sin match sobre texto leído (%)' },
-  ],
 });
 
 module.exports = { iteracion, ocr, _internals: { estadoModelo } };
