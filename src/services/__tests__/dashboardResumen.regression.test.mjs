@@ -3,7 +3,7 @@
 //   · productos y cobertura: porcentajes, y null sin dividir por cero
 //   · precisión: métricas de 0 a 1 pasadas a %; una categoría → detalle; varias → promedio
 //   · lectura OCR: tasa y match sobre texto leído
-//   · KPI en CSV: una sola fila; cliente que pide otra empresa → 403
+//   · export=csv ya no existe: responde el mismo JSON; cliente que pide otra empresa → 403
 //   · periodoAnterior: mismo largo, termina el día antes de "desde"
 // Sin BD: repositorios simulados vía require.cache.
 // Correr: node src/services/__tests__/dashboardResumen.regression.test.mjs
@@ -115,10 +115,13 @@ test('lectura OCR: tasa y match sobre texto leído', async () => {
   assert.equal(d.pct_match_sobre_texto_leido, 40);
 });
 
-test('KPI en CSV: una fila con nombre de archivo de la tarjeta', async () => {
-  const r = await call(c.productos, cliente, { export: 'csv', desde: '2026-07-01', hasta: '2026-09-30' });
-  assert.match(r.headers['content-disposition'], /resumen_productos_unilever_2026-07-01_2026-09-30\.csv/);
-  assert.equal(r.chunks.join(''), '\uFEFFProductos registrados;Propios;Competencia;Propios (%)\r\n201;83;118;41,3\r\n');
+test('export=csv se ignora: responde el mismo JSON que sin el parámetro', async () => {
+  const query = { desde: '2026-07-01', hasta: '2026-09-30' };
+  const base = await call(c.productos, cliente, query);
+  const r = await call(c.productos, cliente, { ...query, export: 'csv' });
+  assert.equal(r.body.success, true);
+  assert.deepEqual(r.body.data, base.body.data);
+  assert.equal(r.headers['content-disposition'], undefined);
 });
 
 test('cliente que pide otra empresa → 403', async () => {

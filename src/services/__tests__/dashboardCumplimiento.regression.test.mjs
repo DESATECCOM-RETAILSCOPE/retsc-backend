@@ -1,6 +1,6 @@
 // Dashboard web (Parte B), pantalla 2: Cumplimiento.
 //   · cada tarjeta responde JSON { success, filtros, data } con los filtros resueltos
-//   · ?export=csv descarga el CSV con el nombre acordado con María
+//   · ?export=csv ya no existe: responde el mismo JSON que sin el parámetro
 //   · un cliente que pide otra empresa recibe 403 y no se consulta la base
 //   · parámetros propios (agrupar, limit, por) se validan con 400
 //   · composición agrega el porcentaje sobre el total
@@ -99,20 +99,16 @@ test('ranking-tiendas: limit válido pasa al repo; fuera de rango → 400', asyn
   assert.equal((await call(controller.rankingTiendas, cliente, { limit: '101' })).code, 400);
 });
 
-test('ranking-tiendas con export=csv: nombre de archivo y contenido', async () => {
-  const res = await call(controller.rankingTiendas, cliente, { export: 'csv', desde: '2026-07-01', hasta: '2026-09-30' });
-  assert.match(res.headers['content-disposition'],
-    /filename="cumplimiento_ranking-tiendas_unilever_2026-07-01_2026-09-30\.csv"/);
-  const body = res.chunks.join('');
-  assert.ok(body.startsWith('\uFEFFTienda;Cadena;Formato;Visitas;Cumplimiento promedio (%);Faltantes promedio por visita;Prioritarios faltantes promedio por visita\r\n'));
-  assert.ok(body.includes('Auto Mercado Moravia;Auto Mercado;AUTOMERCADO;12;94,2;18,5;2\r\n'));
-  assert.ok(res.ended);
-});
-
-test('tendencia con export=csv: el nombre incluye la agrupación y la fecha sale ISO', async () => {
-  const res = await call(controller.tendencia, cliente, { export: 'csv', agrupar: 'mes', desde: '2026-07-01', hasta: '2026-09-30' });
-  assert.match(res.headers['content-disposition'], /cumplimiento_tendencia-mes_unilever_2026-07-01_2026-09-30\.csv/);
-  assert.ok(res.chunks.join('').includes('2026-08-31;3;87,4;80;92,5'));
+test('export=csv se ignora: responde el mismo JSON que sin el parámetro', async () => {
+  const query = { desde: '2026-07-01', hasta: '2026-09-30' };
+  for (const handler of [controller.rankingTiendas, controller.tendencia]) {
+    const base = await call(handler, cliente, query);
+    const res = await call(handler, cliente, { ...query, export: 'csv' });
+    assert.equal(res.json_.success, true);
+    assert.deepEqual(res.json_.data, base.json_.data);
+    assert.equal(res.headers['content-disposition'], undefined);
+    assert.equal(res.chunks.length, 0);
+  }
 });
 
 test('composición: porcentaje sobre el total y "por" por defecto "marca"', async () => {

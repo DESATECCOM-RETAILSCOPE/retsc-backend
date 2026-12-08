@@ -42,11 +42,6 @@ const controller = require('../controllers/dashboardCumplimientoController');
  *       name: hasta
  *       schema: { type: string, format: date }
  *       description: AAAA-MM-DD, inclusive. Por defecto, hoy.
- *     DashExport:
- *       in: query
- *       name: export
- *       schema: { type: string, enum: [csv] }
- *       description: Con export=csv descarga el CSV de la tarjeta (separador ";", UTF-8 con BOM).
  */
 
 /**
@@ -63,7 +58,6 @@ const controller = require('../controllers/dashboardCumplimientoController');
  *       - $ref: '#/components/parameters/DashFormat'
  *       - $ref: '#/components/parameters/DashDesde'
  *       - $ref: '#/components/parameters/DashHasta'
- *       - $ref: '#/components/parameters/DashExport'
  *       - in: query
  *         name: agrupar
  *         schema: { type: string, enum: [dia, semana, mes], default: semana }
@@ -89,7 +83,6 @@ router.get('/tendencia', controller.tendencia);
  *       - $ref: '#/components/parameters/DashFormat'
  *       - $ref: '#/components/parameters/DashDesde'
  *       - $ref: '#/components/parameters/DashHasta'
- *       - $ref: '#/components/parameters/DashExport'
  *     responses:
  *       200: { description: "data: [{ fecha_visita, visit_id, tienda, cumplimiento_pct, productos_esperados, productos_detectados, faltantes, ... }]" }
  */
@@ -109,7 +102,6 @@ router.get('/visitas', controller.visitas);
  *       - $ref: '#/components/parameters/DashFormat'
  *       - $ref: '#/components/parameters/DashDesde'
  *       - $ref: '#/components/parameters/DashHasta'
- *       - $ref: '#/components/parameters/DashExport'
  *       - in: query
  *         name: limit
  *         schema: { type: integer, minimum: 1, maximum: 100 }
@@ -133,7 +125,6 @@ router.get('/ranking-tiendas', controller.rankingTiendas);
  *       - $ref: '#/components/parameters/DashFormat'
  *       - $ref: '#/components/parameters/DashDesde'
  *       - $ref: '#/components/parameters/DashHasta'
- *       - $ref: '#/components/parameters/DashExport'
  *     responses:
  *       200: { description: "data: [{ cadena, formato, visitas, cumplimiento_promedio, faltantes, prioritarios_faltantes }]" }
  */
@@ -153,7 +144,6 @@ router.get('/ranking-cadenas', controller.rankingCadenas);
  *       - $ref: '#/components/parameters/DashFormat'
  *       - $ref: '#/components/parameters/DashDesde'
  *       - $ref: '#/components/parameters/DashHasta'
- *       - $ref: '#/components/parameters/DashExport'
  *     responses:
  *       200: { description: "data: [{ fecha_visita, visit_id, productos_esperados, pct_exceso_fuera_surtido, pct_exceso_no_autorizado, pct_prioritarios_faltantes }]" }
  */
@@ -173,7 +163,6 @@ router.get('/exceso-prioritarios', controller.excesoPrioritarios);
  *       - $ref: '#/components/parameters/DashFormat'
  *       - $ref: '#/components/parameters/DashDesde'
  *       - $ref: '#/components/parameters/DashHasta'
- *       - $ref: '#/components/parameters/DashExport'
  *       - in: query
  *         name: por
  *         schema: { type: string, enum: [marca, fabricante, subcategoria, presentacion], default: marca }

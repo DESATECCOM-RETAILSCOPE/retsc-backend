@@ -126,46 +126,11 @@ async function detalleCarga(f) {
   return r.recordset;
 }
 
-// Fotos de góndola por categoría (anexo 7): entrenamiento y visitas, lado a lado y
-// nunca sumadas (regla de B2). Entrenamiento: subidas por la empresa (total y
-// aprobadas). Visitas: fotos tomadas en campo por la empresa.
-async function fotosGondola(f) {
-  const r = await (await request(f)).query(`
-    ;WITH ent AS (
-      SELECT category_id,
-             COUNT(*) AS fotos_entrenamiento,
-             SUM(CASE WHEN photo_status = 'APROBADA' THEN 1 ELSE 0 END) AS entrenamiento_aprobadas
-      FROM ${TRAINING}
-      WHERE uploaded_by_enterprise_id = @enterpriseId
-        AND (@category IS NULL OR category_id = @category)
-      GROUP BY category_id
-    ),
-    vis AS (
-      SELECT CATEGORY_ID AS category_id, COUNT(*) AS fotos_visita
-      FROM ${SHELFPHOTO}
-      WHERE Enterprise_id = @enterpriseId
-        AND (@category IS NULL OR CATEGORY_ID = @category)
-      GROUP BY CATEGORY_ID
-    )
-    SELECT COALESCE(ent.category_id, vis.category_id) AS category_id,
-           cat.Category_dsc AS categoria,
-           ISNULL(ent.fotos_entrenamiento, 0)     AS fotos_entrenamiento,
-           ISNULL(ent.entrenamiento_aprobadas, 0) AS entrenamiento_aprobadas,
-           ISNULL(vis.fotos_visita, 0)            AS fotos_visita
-    FROM ent
-    FULL OUTER JOIN vis ON vis.category_id = ent.category_id
-    LEFT JOIN ${CATEGORIES} cat ON cat.Category_id = COALESCE(ent.category_id, vis.category_id)
-    ORDER BY categoria;
-  `);
-  return r.recordset;
-}
-
 module.exports = {
   productos,
   coberturaFotos,
   productosPorCategoria,
   coberturaPorCategoria,
   detalleCarga,
-  fotosGondola,
   ACTIVO,
 };
