@@ -66,10 +66,19 @@ test('rango: mínimo y máximo inclusivos; fuera de rango se descarta', () => {
   assert.equal(leer('₡200.000').length, 1);
   assert.equal(leer('₡200.001').length, 0);
 });
-test('el rango solo aplica a la moneda del país: $3.99 pasa aunque sea < min', () => {
+test('el rango solo aplica a la moneda del país: $3.99 (USD) pasa aunque sea < min o > max', () => {
   assert.deepEqual(resumen('$3.99'), [[3.99, 'USD']]);
-  assert.deepEqual(resumen('$9999999'), [[9999999, 'USD']]);
+  assert.deepEqual(resumen('$250000.50'), [[250000.5, 'USD']]);
 });
+// "$" es USD solo con exactamente 2 decimales; si no, moneda del país + rango.
+// (El OCR confunde "¢" con "$" y con "₩"; pendiente de confirmar con María.)
+test('"$3.440" → 3440 CRC (3 dígitos tras el punto son miles, no USD)', () => assert.deepEqual(resumen('$3.440'), [[3440, 'CRC']]));
+test('"$12" → 12 CRC, fuera de rango: no da precio', () => {
+  assert.deepEqual(leer('$12'), []);
+  assert.deepEqual(resumen('$1200'), [[1200, 'CRC']]);
+});
+test('"$3.5" (1 decimal) no es USD', () => assert.deepEqual(leer('$3.5'), [])); // 3.5 CRC < min
+test('"₩3,440" → 3440 CRC (el OCR lee "¢" como "₩")', () => assert.deepEqual(resumen('₩3,440'), [[3440, 'CRC']]));
 // ── "x" (regla 2) ──
 test('"2x1" → ninguno (2 lleva "x"; el 1 queda bajo el mínimo)', () => assert.deepEqual(leer('2x1'), []));
 test('"2 x ₡2.000" → un precio, 2000', () => assert.deepEqual(resumen('2 x ₡2.000'), [[2000, 'CRC']]));
