@@ -206,4 +206,6 @@ function armarEtiquetas({ lines = [], width, height, cajas = [], palabrasClave =
   return { etiquetas, sobrantes };
 }
 
-module.exports = { armarEtiquetas };
+// compilarPalabra/normalizar se exportan para que las señales promocionales (promoSignals.js)
+// busquen palabras clave con exactamente el mismo criterio que las etiquetas.
+module.exports = { armarEtiquetas, compilarPalabra, normalizar };
