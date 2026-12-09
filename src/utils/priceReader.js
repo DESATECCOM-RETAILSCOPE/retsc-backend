@@ -1,5 +1,9 @@
 // Parte B (B3) — Lector de precios sobre una línea de texto. Lógica pura: sin BD ni Azure.
 //
+// OJO: las formas largas de unidad (gramos, litros, unidades, horas…) son una interpretación
+// nuestra de la regla 2 del encargo, pendiente de validar. La lista del encargo es solo
+// ml, l, g, gr, kg, oz, h, hrs, %, x, un, und.
+//
 // Una línea "tiene un precio" si hay un número con formato de precio que:
 //   · no va seguido de una unidad (ml, l, g, gr, kg, oz, h, hrs, %, x, un, und),
 //   · cae entre min y max (los límites llegan por parámetro; en producción vendrán de
@@ -11,6 +15,7 @@
 // Separadores: tras el último punto/coma, 2 dígitos (o 1) = decimales; 3 dígitos = miles.
 // El espacio entre grupos de 3 dígitos también es separador de miles.
 // "C" solo es símbolo si va pegada al número y no forma parte de una palabra.
+// Un número con una letra pegada antes (o letra + punto: "REF.1250") es un código, no un precio.
 
 const NUMERO = String.raw`(?:\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]\d{1,2})?`;
 
@@ -20,7 +25,13 @@ const PRECIO_RE = new RegExp(
   'gu',
 );
 
-const UNIDAD_RE = /^\s*(?:ml|l|g|gr|kg|oz|hrs|h|%|x|un|und)(?!\p{L})/iu;
+// Unidad que sigue al número. Palabra completa: el (?!\p{L}) evita que "GRATIS" cuente como "g"/"gr".
+const UNIDAD_RE = new RegExp(
+  String.raw`^\s*(?:ml|l|g|gr|kg|oz|hrs|h|%|x|un|und` +                       // regla 2 del encargo
+  String.raw`|gramos?|kilos?|kilogramos?|litros?|mililitros?|onzas?|horas?` +  // formas largas (ver nota arriba)
+  String.raw`|unidad(?:es)?|unid|unids|uds?)(?!\p{L})`,
+  'iu',
+);
 
 function parseNumero(texto) {
   const t = texto.replace(/\s/g, '');
@@ -53,9 +64,14 @@ function leerPrecios(linea, { min, max, monedaPais = 'CRC' } = {}) {
     const fin = inicio + m[0].length;
 
     if (UNIDAD_RE.test(texto.slice(fin))) continue; // 400 ml, 48h, 30%, 2x1…
-    // "2x100": el 100 es parte de una promo, no un precio.
-    const numIni = fin - m.groups.num.length;
-    if (/\d[xX]$/.test(texto.slice(0, numIni))) continue;
+
+    // Letra pegada antes del número (ABC1250) o letra + punto (REF.1250): código, no precio.
+    // Única excepción: la C usada como símbolo, que ya viene en m.groups.c. Con símbolo
+    // explícito (₡, ¢, $) tampoco aplica, p. ej. "US$3.99".
+    if (!m.groups.sym && !m.groups.c) {
+      const numIni = fin - m.groups.num.length;
+      if (/\p{L}\.?$/u.test(texto.slice(0, numIni))) continue;
+    }
 
     const valor = parseNumero(m.groups.num);
     const tieneSimboloCRC = Boolean(m.groups.c) || (m.groups.sym && m.groups.sym !== '$');

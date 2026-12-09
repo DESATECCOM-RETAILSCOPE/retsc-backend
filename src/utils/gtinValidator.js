@@ -5,23 +5,6 @@ function detectGTINType(code) {
   return null;
 }
 
-// Módulo 10 GS1 (pesos 3-1 desde la derecha, sin contar el verificador).
-// Compartido por validateGTIN (8/12/13) y validateGS1 (8/12/13/14).
-function hasValidCheckDigit(str) {
-  const digits = str.split('').map(Number);
-  const checkDigit = digits[digits.length - 1];
-  const data = digits.slice(0, -1);
-
-  let sum = 0;
-  for (let i = 0; i < data.length; i++) {
-    const posFromRight = data.length - i; // 1-indexed from right
-    sum += data[i] * (posFromRight % 2 === 1 ? 3 : 1);
-  }
-
-  const expected = (10 - (sum % 10)) % 10;
-  return checkDigit === expected;
-}
-
 function validateGTIN(code) {
   const str = String(code ?? '').trim();
 
@@ -34,36 +17,25 @@ function validateGTIN(code) {
     return { valid: false, type: null, reason: 'Longitud inválida' };
   }
 
-  if (!hasValidCheckDigit(str)) {
+  const digits = str.split('').map(Number);
+  const checkDigit = digits[digits.length - 1];
+  const data = digits.slice(0, -1);
+
+  let sum = 0;
+  for (let i = 0; i < data.length; i++) {
+    const posFromRight = data.length - i; // 1-indexed from right
+    sum += data[i] * (posFromRight % 2 === 1 ? 3 : 1);
+  }
+
+  const expected = (10 - (sum % 10)) % 10;
+  if (checkDigit !== expected) {
     return { valid: false, type, reason: 'Dígito verificador inválido' };
   }
 
   return { valid: true, type };
 }
 
-// Validador GS1 completo: acepta también GTIN-14 (8, 12, 13 y 14 dígitos).
-// Aparte de validateGTIN a propósito: la carga de productos solo acepta 8/12/13
-// y ampliar esa función cambiaría qué códigos acepta.
-function validateGS1(code) {
-  const str = String(code ?? '').trim();
-
-  if (!str || !/^\d+$/.test(str)) {
-    return { valid: false, type: null, reason: 'Código no numérico' };
-  }
-
-  const type = str.length === 14 ? 'GTIN14' : detectGTINType(str);
-  if (!type) {
-    return { valid: false, type: null, reason: 'Longitud inválida' };
-  }
-
-  if (!hasValidCheckDigit(str)) {
-    return { valid: false, type, reason: 'Dígito verificador inválido' };
-  }
-
-  return { valid: true, type };
-}
-
-module.exports = { validateGTIN, validateGS1, detectGTINType };
+module.exports = { validateGTIN, detectGTINType };
 
 // ── auto-test ─────────────────────────────────────────────────────────────────
 if (require.main === module) {

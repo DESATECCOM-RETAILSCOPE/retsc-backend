@@ -1,4 +1,4 @@
-// Parte B: validateGS1 (8/12/13/14) y no-regresión de validateGTIN (8/12/13). Sin BD.
+// Parte B: el validador GS1 de precios es isValidGtin (src/utils/gtin.js): 8, 12, 13 y 14 dígitos. Sin BD.
 // Correr: node src/services/__tests__/gs1Validator.regression.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { validateGTIN, validateGS1 } = require(path.join(process.cwd(), 'src', 'utils', 'gtinValidator.js'));
+const { isValidGtin } = require(path.join(process.cwd(), 'src', 'utils', 'gtin.js'));
 
 // Verificadores calculados (módulo 10, pesos 3-1 desde la derecha), no inventados.
 const VALIDOS = [
@@ -19,42 +19,18 @@ const VALIDOS = [
 const cambiarUltimo = (c) => c.slice(0, -1) + ((Number(c.at(-1)) + 1) % 10);
 
 for (const [tipo, code] of VALIDOS) {
-  test(`validateGS1 acepta ${tipo} ${code}`, () => {
-    assert.deepEqual(validateGS1(code), { valid: true, type: tipo });
+  test(`isValidGtin acepta ${tipo} ${code}`, () => {
+    assert.equal(isValidGtin(code), true);
   });
-  test(`validateGS1 rechaza ${code} con el último dígito cambiado`, () => {
-    const r = validateGS1(cambiarUltimo(code));
-    assert.equal(r.valid, false);
-    assert.equal(r.type, tipo);
-    assert.equal(r.reason, 'Dígito verificador inválido');
+  test(`isValidGtin rechaza ${code} con el último dígito cambiado`, () => {
+    assert.equal(isValidGtin(cambiarUltimo(code)), false);
   });
 }
 
-test('validateGS1: largo o contenido inválido', () => {
-  assert.equal(validateGS1('123456789').reason, 'Longitud inválida');
-  assert.equal(validateGS1('123456789012345').reason, 'Longitud inválida');
-  assert.equal(validateGS1('abc').reason, 'Código no numérico');
-  assert.equal(validateGS1('').valid, false);
-  assert.equal(validateGS1(null).valid, false);
-});
-
-// ── no-regresión: validateGTIN sigue sin aceptar 14 dígitos (la carga de productos lo usa) ──
-test('validateGTIN NO acepta GTIN-14 (comportamiento intacto)', () => {
-  assert.deepEqual(validateGTIN('10012345678902'), { valid: false, type: null, reason: 'Longitud inválida' });
-});
-test('validateGTIN sigue aceptando 8, 12 y 13', () => {
-  for (const [tipo, code] of VALIDOS.filter(([t]) => t !== 'GTIN14')) {
-    assert.deepEqual(validateGTIN(code), { valid: true, type: tipo });
-    assert.equal(validateGTIN(cambiarUltimo(code)).valid, false);
-  }
-});
-test('validateGS1 coincide con validateGTIN en todo lo que no es de 14 dígitos', () => {
-  let n = 7;
-  const rnd = () => (n = (n * 1103515245 + 12345) % 2147483648);
-  for (let i = 0; i < 3000; i++) {
-    const len = [8, 12, 13][i % 3];
-    let c = '';
-    for (let k = 0; k < len; k++) c += rnd() % 10;
-    assert.deepEqual(validateGS1(c), validateGTIN(c), c);
-  }
+test('isValidGtin: largo o contenido inválido', () => {
+  assert.equal(isValidGtin('123456789'), false);
+  assert.equal(isValidGtin('123456789012345'), false);
+  assert.equal(isValidGtin('abc'), false);
+  assert.equal(isValidGtin(''), false);
+  assert.equal(isValidGtin(null), false);
 });

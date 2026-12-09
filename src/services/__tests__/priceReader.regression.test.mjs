@@ -49,11 +49,6 @@ test('unidades en mayúscula y con espacio no son precio', () => {
 test('una palabra que empieza como unidad no anula el precio ("₡1.990 limitada")', () => {
   assert.deepEqual(resumen('₡1.990 limitada'), [[1990, 'CRC']]);
 });
-test('la C dentro de una palabra no es símbolo ("ABC1250": sin símbolo, texto sin la C)', () => {
-  const [p] = leer('ABC1250');
-  assert.equal(p.texto, '1250'); // número sin símbolo; la C de ABC no se come
-  assert.equal(p.moneda, 'CRC');
-});
 test('miles con coma, punto y espacio; decimales de 1 o 2 dígitos', () => {
   assert.deepEqual(resumen('₡12,500'), [[12500, 'CRC']]);
   assert.deepEqual(resumen('₡1.250.000', { min: 100, max: 5e6 }), [[1250000, 'CRC']]);
@@ -75,7 +70,32 @@ test('el rango solo aplica a la moneda del país: $3.99 pasa aunque sea < min', 
   assert.deepEqual(resumen('$3.99'), [[3.99, 'USD']]);
   assert.deepEqual(resumen('$9999999'), [[9999999, 'USD']]);
 });
-test('"2x100" no deja el 100 como precio', () => assert.deepEqual(leer('2x100'), []));
+// ── "x" (regla 2) ──
+test('"2x1" → ninguno (2 lleva "x"; el 1 queda bajo el mínimo)', () => assert.deepEqual(leer('2x1'), []));
+test('"2 x ₡2.000" → un precio, 2000', () => assert.deepEqual(resumen('2 x ₡2.000'), [[2000, 'CRC']]));
+test('"3x2" → ninguno', () => assert.deepEqual(leer('3x2'), []));
+
+// ── letra pegada antes del número ──
+test('"ABC1250" → ninguno (la C de una palabra no es símbolo)', () => assert.deepEqual(leer('ABC1250'), []));
+test('"C1.250" → 1250 CRC (la C pegada sí es símbolo)', () => assert.deepEqual(resumen('C1.250'), [[1250, 'CRC']]));
+test('"REF.1250" → ninguno (letra + punto: código de referencia)', () => assert.deepEqual(leer('REF.1250'), []));
+test('letra + espacio sí deja pasar el precio ("REF 1250", "PRECIO: 1250")', () => {
+  assert.deepEqual(resumen('REF 1250'), [[1250, 'CRC']]);
+  assert.deepEqual(resumen('PRECIO: 1250'), [[1250, 'CRC']]);
+});
+test('símbolo explícito tras letras no se bloquea ("US$3.99")', () => assert.deepEqual(resumen('US$3.99'), [[3.99, 'USD']]));
+
+// ── unidades escritas completas (interpretación nuestra de la regla 2) ──
+test('"400 gramos" → ninguno', () => assert.deepEqual(leer('400 gramos'), []));
+test('"2 litros" → ninguno',  () => assert.deepEqual(leer('2 litros'), []));
+test('"₡500 GRATIS" → 500',   () => assert.deepEqual(resumen('₡500 GRATIS'), [[500, 'CRC']]));
+test('"12 unidades" → ninguno', () => assert.deepEqual(leer('12 unidades'), []));
+test('otras formas largas, singular/plural y mayúsculas', () => {
+  for (const t of ['500 GRAMO', '1 kilo', '2 Kilos', '1 kilogramo', '750 mililitros', '1 litro',
+                   '12 onzas', '24 horas', '1 hora', '6 unidad', '6 unid', '6 uds', '100 Ud']) {
+    assert.deepEqual(leer(t, { min: 0, max: 200000 }), [], t);
+  }
+});
 test('número con demasiados decimales no se corta en otro ("1.2500")', () => assert.deepEqual(leer('1.2500'), []));
 test('línea vacía / no texto', () => {
   assert.deepEqual(leer(''), []);
