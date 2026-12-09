@@ -9,16 +9,21 @@
 //  · "Altura de letra" = alto en píxeles del bbox de la línea del precio.
 //  · Regla 4 de B3: una línea cuyo CENTRO cae dentro de una cajita de producto es texto de
 //    empaque: no puede ser precio ni entra a ninguna etiqueta; queda en las sobrantes.
-//  · Cada línea con precio es candidata. Los precios a menos de etiquetaRadio alturas de letra
+//  · Cada línea con precio es candidata. Los precios a menos de radioPrecios alturas de letra
 //    (la mayor de las dos líneas) forman una sola etiqueta; a cada etiqueta se suman las demás
 //    líneas a menos de etiquetaRadio alturas de letra de su precio principal (si cae cerca de
-//    dos etiquetas, va a la más cercana).
+//    dos etiquetas, va a la más cercana). Si no se pasa radioPrecios, vale lo mismo que
+//    etiquetaRadio (el comportamiento del encargo).
 //  · Precio principal = el de mayor altura de letra (B11); si empatan, el de menor valor.
 //  · Promoción (basta una):
 //      a. dos precios distintos entre los de altura >= ratioLetra × la del principal:
 //         el mayor es precio_anterior, el menor es precio. Los precios más chicos (precio por
 //         unidad, códigos que parecen precio) no cuentan y solo quedan en texto_etiqueta.
 //         ratioLetra = 0.6 es NUESTRO, pendiente de confirmar con María (pregunta 2).
+//         Tope al precio anterior: si el mayor es más de maxRatioAnterior (2) veces el menor, no
+//         cuenta como precio anterior (suele ser un código que parece precio, p. ej. "17308") y
+//         va solo a texto_etiqueta. Tope NUESTRO, pendiente de confirmar con María.
+//         No aplica a la promoción por palabra clave.
 //      b. el texto de la etiqueta contiene una palabra clave (sin importar mayúsculas ni
 //         tildes; palabra completa, salvo "%" y las formas tipo 2X1 / 3X2, que van como texto).
 //  · texto_promocion = las líneas de la etiqueta que dispararon la promoción (las de los dos
@@ -29,6 +34,7 @@ const { isValidGtin } = require('./gtin');
 
 const RADIO_POR_DEFECTO = 4;
 const RATIO_LETRA_POR_DEFECTO = 0.6;
+const MAX_RATIO_ANTERIOR_POR_DEFECTO = 2;
 
 const rect = (b, W, H) => ({ x0: b.left * W, y0: b.top * H, x1: (b.left + b.width) * W, y1: (b.top + b.height) * H });
 
@@ -62,7 +68,10 @@ function primerGtinValido(texto) {
  * @param {{lines:{text:string,bbox:{left,top,width,height}|null}[], width:number, height:number,
  *          cajas?:{detectionId,skuId,bbox}[], palabrasClave?:string[]}} entrada
  *   lines/width/height: lo que devuelve runOcrWithLayout. cajas: cajitas de producto (bbox 0..1).
- * @param {{min:number, max:number, monedaPais?:string, etiquetaRadio?:number, ratioLetra?:number}} opciones
+ * @param {{min:number, max:number, monedaPais?:string, etiquetaRadio?:number, radioPrecios?:number,
+ *          ratioLetra?:number, maxRatioAnterior?:number}} opciones
+ *   etiquetaRadio: cuándo una línea de texto se suma a la etiqueta. radioPrecios: cuándo dos
+ *   precios forman una sola etiqueta (por defecto = etiquetaRadio).
  * @returns {{
  *   etiquetas: {precio:number, precio_anterior:number|null, moneda:string, en_promocion:boolean,
  *               texto_promocion:string|null, texto_etiqueta:string, codigo_leido:string|null,
@@ -72,7 +81,13 @@ function primerGtinValido(texto) {
  *   contiene (texto de empaque) o null.
  */
 function armarEtiquetas({ lines = [], width, height, cajas = [], palabrasClave = [] }, opciones = {}) {
-  const { min, max, monedaPais = 'CRC', etiquetaRadio = RADIO_POR_DEFECTO, ratioLetra = RATIO_LETRA_POR_DEFECTO } = opciones;
+  const {
+    min, max, monedaPais = 'CRC',
+    etiquetaRadio = RADIO_POR_DEFECTO,
+    ratioLetra = RATIO_LETRA_POR_DEFECTO,
+    maxRatioAnterior = MAX_RATIO_ANTERIOR_POR_DEFECTO,
+  } = opciones;
+  const radioPrecios = opciones.radioPrecios ?? etiquetaRadio;
   if (!width || !height) throw new TypeError('armarEtiquetas: width y height son obligatorios');
   const opcPrecio = { min, max, monedaPais }; // leerPrecios valida min/max
 
@@ -105,7 +120,7 @@ function armarEtiquetas({ lines = [], width, height, cajas = [], palabrasClave =
   for (let a = 0; a < conPrecio.length; a++) {
     for (let b = a + 1; b < conPrecio.length; b++) {
       const A = conPrecio[a]; const B = conPrecio[b];
-      if (separacion(A.r, B.r) < etiquetaRadio * Math.max(A.h, B.h)) padre.set(raiz(A.i), raiz(B.i));
+      if (separacion(A.r, B.r) < radioPrecios * Math.max(A.h, B.h)) padre.set(raiz(A.i), raiz(B.i));
     }
   }
   const grupos = new Map();
@@ -148,9 +163,12 @@ function armarEtiquetas({ lines = [], width, height, cajas = [], palabrasClave =
     let precio = principal;
     let anterior = null;
     const dispara = new Set();
-    if (distintos.length >= 2) {
-      precio = grandes.filter((e) => e.valor === distintos[0])[0];
-      anterior = grandes.filter((e) => e.valor === distintos[distintos.length - 1])[0];
+    // El anterior es el mayor distinto que no pasa de maxRatioAnterior × el menor.
+    const menor = distintos[0];
+    const valorAnterior = [...distintos].reverse().find((v) => v > menor && v <= maxRatioAnterior * menor);
+    if (valorAnterior !== undefined) {
+      precio = grandes.find((e) => e.valor === menor);
+      anterior = grandes.find((e) => e.valor === valorAnterior);
       dispara.add(precio.linea);
       dispara.add(anterior.linea);
     }

@@ -214,3 +214,76 @@ test('líneas sin bbox se ignoran (sobrantes) y min/max son obligatorios', () =>
   assert.equal(r.sobrantes.length, 1);
   assert.throws(() => armarEtiquetas({ lines: [linea('₡1.990', 1, 1, 1, 1)], width: 10, height: 10 }, {}), TypeError);
 });
+
+// ── calibración: radioPrecios separado de etiquetaRadio y tope al precio anterior ──
+const VECINAS = [
+  linea('₡1.990', 100, 100, 100, 40), linea('DESC A', 100, 150, 100, 20),
+  linea('₡3.440', 290, 100, 100, 40), linea('DESC B', 290, 150, 100, 20), // 90 px de separación
+];
+
+test('radioPrecios por defecto = etiquetaRadio (comportamiento del encargo): etiquetas vecinas se unen', () => {
+  const { etiquetas } = armar(VECINAS); // 90 < 4 × 40
+  assert.equal(etiquetas.length, 1);
+  assert.equal(etiquetas[0].en_promocion, true); // falsa promoción por juntar dos etiquetas
+});
+
+test('radioPrecios chico: dos etiquetas vecinas → dos etiquetas, sin promoción, cada una con su descripción', () => {
+  const { etiquetas } = armar(VECINAS, { opc: { ...OPC, etiquetaRadio: 2, radioPrecios: 1.5 } }); // 90 > 1.5 × 40
+  assert.equal(etiquetas.length, 2);
+  assert.deepEqual(etiquetas.map((e) => e.en_promocion), [false, false]);
+  assert.deepEqual(etiquetas.map((e) => e.texto_etiqueta), ['₡1.990 DESC A', '₡3.440 DESC B']);
+});
+
+test('radioPrecios chico: antes/ahora apilados → una etiqueta con promoción', () => {
+  const { etiquetas } = armar(
+    [linea('antes ₡2.500', 100, 100, 150, 30), linea('ahora ₡1.990', 100, 140, 150, 30)], // 10 px < 1.5 × 30
+    { opc: { ...OPC, etiquetaRadio: 2, radioPrecios: 1.5 } },
+  );
+  assert.equal(etiquetas.length, 1);
+  assert.equal(etiquetas[0].en_promocion, true);
+  assert.equal(etiquetas[0].precio, 1990);
+  assert.equal(etiquetas[0].precio_anterior, 2500);
+});
+
+test('radioPrecios no cambia a qué etiqueta se suma el texto (eso lo manda etiquetaRadio)', () => {
+  const { etiquetas } = armar(
+    [linea('₡1.990', 100, 100, 100, 40), linea('DESC', 100, 260, 100, 20)], // 120 px de separación
+    { opc: { ...OPC, etiquetaRadio: 4, radioPrecios: 1 } },
+  );
+  assert.deepEqual(etiquetas[0].indices, [0, 1]);
+});
+
+test('₡3.440 con "17308" del mismo tamaño → sin promoción por precios; con "Oferta" → promoción por palabra clave', () => {
+  const base = [linea('₡3.440', 100, 100, 100, 20), linea('17308', 100, 125, 60, 20)]; // 17308 / 3440 ≈ 5 > 2
+  const sin = armar(base).etiquetas[0];
+  assert.equal(sin.en_promocion, false);
+  assert.equal(sin.precio, 3440);
+  assert.equal(sin.precio_anterior, null);
+  assert.match(sin.texto_etiqueta, /17308/);
+
+  const con = armar([...base, linea('Oferta', 100, 80, 60, 12)]).etiquetas[0];
+  assert.equal(con.en_promocion, true);
+  assert.equal(con.texto_promocion, 'Oferta');
+  assert.equal(con.precio, 3440);
+  assert.equal(con.precio_anterior, null); // el 17308 sigue sin ser precio anterior
+});
+
+test('tope al precio anterior: exactamente 2× vale, más de 2× no; maxRatioAnterior es parámetro', () => {
+  const par = (a, b, opc = OPC) => armar([linea(`₡${a}`, 100, 100, 100, 30), linea(`₡${b}`, 100, 140, 100, 30)], { palabras: [], opc }).etiquetas[0];
+  assert.equal(par('1.000', '2.000').precio_anterior, 2000);
+  assert.equal(par('1.000', '2.000').en_promocion, true);
+  const mas = par('1.000', '2.001');
+  assert.equal(mas.en_promocion, false);
+  assert.equal(mas.precio_anterior, null);
+  assert.match(mas.texto_etiqueta, /2\.001/);
+  assert.equal(par('1.000', '2.001', { ...OPC, maxRatioAnterior: 3 }).precio_anterior, 2001);
+});
+
+test('con tres precios grandes, el anterior es el mayor que cumple el tope', () => {
+  const { etiquetas } = armar([
+    linea('₡1.000', 100, 100, 100, 30), linea('₡1.800', 100, 140, 100, 30), linea('₡17.308', 100, 180, 100, 30),
+  ], { palabras: [] });
+  assert.equal(etiquetas[0].precio, 1000);
+  assert.equal(etiquetas[0].precio_anterior, 1800);
+  assert.match(etiquetas[0].texto_etiqueta, /17\.308/);
+});
