@@ -17,7 +17,7 @@
 // ocr_text se guarda SIEMPRE, haya o no match — es lo que alimenta la vista de "productos
 // no identificados" del dashboard web (guía sección 8.4).
 
-const sharp                    = require('sharp');
+const { normalizeOrientation } = require('../utils/imageOrientation');
 const { cropRegion }           = require('../utils/imageCropper');
 const visionOcrService         = require('./visionOcrService');
 const skuSearchService         = require('./skuSearchService');
@@ -58,7 +58,7 @@ async function identifyDetections(buffer, detections, photoId) {
   // sharp().rotate() sin argumentos normaliza usando ese metadato — se hace UNA sola vez acá
   // (no adentro de cropRegion, que se llama una vez por cajita) y las demás cajitas recortan
   // contra este mismo buffer ya normalizado.
-  const normalizedBuffer = await sharp(buffer).rotate().jpeg().toBuffer();
+  const normalizedBuffer = await normalizeOrientation(buffer);
 
   const ocrResults = await Promise.all(detections.map(async (d) => {
     try {

@@ -259,5 +259,5 @@ async function downloadFromContainer({ containerName, blobPath }) {
 
 module.exports = {
   uploadImage, uploadImagesBatch, createMarker, prefixExists, ensureContainerExists,
-  uploadToContainer, downloadFromContainer, signBlobUrl, signBlobUrls,
+  uploadToContainer, downloadFromContainer, signBlobUrl, signBlobUrls, parseAzureBlobUrl,
 };
