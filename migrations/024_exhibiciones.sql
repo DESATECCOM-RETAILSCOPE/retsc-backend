@@ -2,9 +2,12 @@
 -- Requiere 022 (RETSC_OP_MUEBLESPROM).
 --
 -- Qué cambia (no se borra ninguna columna, FK ni dato):
---   · RETSC_EX_SPECIAL_DISPLAY: agrega mueble_codigo (FK a RETSC_OP_MUEBLESPROM) y pasa
---     display_type_id de NOT NULL a NULL.
---   · RETSC_OP_DISPLAY_PLAN: agrega mueble_codigo y pasa display_type_id a NULL.
+--   · RETSC_EX_SPECIAL_DISPLAY: agrega mueble_codigo varchar(20) NOT NULL (FK a
+--     RETSC_OP_MUEBLESPROM) y pasa display_type_id de NOT NULL a NULL.
+--   · RETSC_OP_DISPLAY_PLAN: agrega mueble_codigo varchar(20) NOT NULL (sin FK, como el anexo)
+--     y pasa display_type_id a NULL.
+--   ⚠ mueble_codigo es NOT NULL sin default: si SPECIAL_DISPLAY o DISPLAY_PLAN tienen filas, el
+--     script se DETIENE (THROW) antes de cada ALTER y el runner hace ROLLBACK.
 --   · RETSC_EX_SHELFPHOTO: agrega display_photo_order (1 = mueble completo, 2+ = secciones).
 --     Display_id ya existe con su FK: no se toca.
 --
@@ -26,9 +29,15 @@ IF OBJECT_ID('dbo.RETSC_OP_MUEBLESPROM', 'U') IS NULL
   THROW 50024, 'Falta RETSC_OP_MUEBLESPROM: aplicar 022_flujo_visita.sql antes de 024.', 1;
 GO
 
+-- 3a) Guarda: SPECIAL_DISPLAY debe estar vacía para agregar mueble_codigo NOT NULL
+IF COL_LENGTH('dbo.RETSC_EX_SPECIAL_DISPLAY', 'mueble_codigo') IS NULL
+   AND EXISTS (SELECT 1 FROM dbo.RETSC_EX_SPECIAL_DISPLAY)
+  THROW 50026, 'RETSC_EX_SPECIAL_DISPLAY tiene filas: no se puede agregar mueble_codigo NOT NULL sin default. Migracion detenida, no se aplico nada.', 1;
+GO
+
 -- 3) RETSC_EX_SPECIAL_DISPLAY.mueble_codigo (ALTER ADD)
 IF COL_LENGTH('dbo.RETSC_EX_SPECIAL_DISPLAY', 'mueble_codigo') IS NULL
-  ALTER TABLE dbo.RETSC_EX_SPECIAL_DISPLAY ADD mueble_codigo varchar(20) NULL;
+  ALTER TABLE dbo.RETSC_EX_SPECIAL_DISPLAY ADD mueble_codigo varchar(20) NOT NULL;
 GO
 
 -- 4) FK con nombre (lote aparte: la columna debe existir al compilar)
@@ -44,9 +53,15 @@ IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.RETSC_EX_S
   ALTER TABLE dbo.RETSC_EX_SPECIAL_DISPLAY ALTER COLUMN display_type_id int NULL;
 GO
 
--- 6) RETSC_OP_DISPLAY_PLAN.mueble_codigo (ALTER ADD; sin FK: el anexo no la pide aquí)
+-- 6a) Guarda: DISPLAY_PLAN debe estar vacía para agregar mueble_codigo NOT NULL
 IF COL_LENGTH('dbo.RETSC_OP_DISPLAY_PLAN', 'mueble_codigo') IS NULL
-  ALTER TABLE dbo.RETSC_OP_DISPLAY_PLAN ADD mueble_codigo varchar(20) NULL;
+   AND EXISTS (SELECT 1 FROM dbo.RETSC_OP_DISPLAY_PLAN)
+  THROW 50027, 'RETSC_OP_DISPLAY_PLAN tiene filas: no se puede agregar mueble_codigo NOT NULL sin default. Migracion detenida, no se aplico nada.', 1;
+GO
+
+-- 6) RETSC_OP_DISPLAY_PLAN.mueble_codigo (ALTER ADD; sin FK, como el anexo)
+IF COL_LENGTH('dbo.RETSC_OP_DISPLAY_PLAN', 'mueble_codigo') IS NULL
+  ALTER TABLE dbo.RETSC_OP_DISPLAY_PLAN ADD mueble_codigo varchar(20) NOT NULL;
 GO
 
 -- 7) RETSC_OP_DISPLAY_PLAN.display_type_id → NULL

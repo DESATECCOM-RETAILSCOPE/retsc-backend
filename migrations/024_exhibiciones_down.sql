@@ -1,6 +1,7 @@
 -- Reversa de 024_exhibiciones.sql — deshace SOLO lo que agregó esa migración. Idempotente.
 -- ⚠ Devolver display_type_id a NOT NULL solo es posible si ninguna fila tiene NULL ahí; si las
 --   hay (exhibiciones creadas solo con mueble_codigo), el script se detiene con un error claro.
+--   Quitar mueble_codigo (NOT NULL en el anexo) descarta ese dato en las filas que existan.
 
 -- 1) Estado actual
 SELECT DB_NAME() AS base,

@@ -109,17 +109,17 @@ GO
 IF OBJECT_ID('dbo.RETSC_QA_OCR_REVIEW', 'U') IS NULL
   CREATE TABLE dbo.RETSC_QA_OCR_REVIEW (
     review_id       int IDENTITY(1,1) NOT NULL CONSTRAINT PK_RETSC_QA_OCR_REVIEW PRIMARY KEY,
-    tipo_objeto     varchar(20)   NOT NULL,
+    tipo_objeto     varchar(10)   NOT NULL,  -- PRECIO / SENAL / FOTO
     objeto_id       int           NOT NULL,
-    resultado       varchar(15)   NOT NULL,
+    resultado       varchar(10)   NOT NULL,  -- CORRECTO / ERROR
     tipo_error      varchar(30)   NULL,
-    valor_leido     nvarchar(400) NULL,
-    valor_correcto  nvarchar(400) NULL,
+    valor_leido     nvarchar(200) NULL,
+    valor_correcto  nvarchar(200) NULL,
     sku_correcto    int           NULL,
-    faltantes       nvarchar(400) NULL,
+    faltantes       int           NULL,      -- conteo de etiquetas no leídas (NO_LEIDO)
     revisado_por    int           NOT NULL,
     revisado_at     datetime      NOT NULL CONSTRAINT DF_RETSC_QA_OCR_REVIEW_revisado_at DEFAULT GETDATE(),
-    nota            nvarchar(400) NULL
+    nota            nvarchar(255) NULL
   );
 GO
 
